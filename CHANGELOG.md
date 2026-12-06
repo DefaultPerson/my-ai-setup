@@ -20,6 +20,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- `audit` defaults to a lean run: live evidence is collected before the plan, extra directions go into the plan, agent counts are stated per stage, and only findings of medium severity or higher are written up and reviewed. The report now names a detection mechanism and a tracker mark for each finding and ships a findings registry; a re-audit starts from that registry and the changed code.
 - `CLAUDE.md`/`AGENTS.md`: every delegated agent sets model and effort by task (haiku for fetching and extraction, sonnet for search and review, opus/high for code and conclusions); agent count stated before launch and approval above 10 unless the user invoked the workflow by name.
 - `babysit` is instructions only: a `grep | awk` pipeline dedups incidents from journald, `docker logs` over ssh or `tail -F`; `watch.py` and its tests are removed. Claude streams it under `Monitor`, Codex runs timed foreground slices.
 - `ui-polish` captures from a production build, gives reviewers the diff, re-captures pages that render changed shared components and ends with a scoring-only review of the final state.
