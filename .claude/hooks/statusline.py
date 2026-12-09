@@ -41,16 +41,16 @@ def get_branch(project_dir: str) -> str:
         return ""
 
 
-def format_bar(pct: float, width: int = 7) -> str:
+def format_bar(pct: float, width: int = 7) -> tuple[str, str]:
     """Build colored progress bar: [####---]"""
     filled = round(pct / 100 * width)
+    if pct > 0 and filled == 0:
+        filled = 1
     filled = max(0, min(filled, width))
 
-    # Color by usage level (with ~15% overhead for system prompt/tools)
-    total_pct = pct + 15
-    if total_pct < 50:
+    if pct < 50:
         color = GREEN
-    elif total_pct < 80:
+    elif pct < 80:
         color = YELLOW
     else:
         color = RED
@@ -63,9 +63,13 @@ def format_bar(pct: float, width: int = 7) -> str:
 
 
 def fmt_left(resets_at: float) -> str:
-    """Time left until a rate-limit window resets: '4h', or '40m' under an hour."""
-    left = max(0, resets_at - time.time())
-    return f"{left // 3600:.0f}h" if left >= 3600 else f"{left // 60:.0f}m"
+    """Time left until a rate-limit window resets: '6d23h', '4h', or '40m'."""
+    left = max(0, round(resets_at - time.time()))
+    if left >= 86400:
+        days, rem = divmod(left, 86400)
+        hours = rem // 3600
+        return f"{days}d{hours}h" if hours else f"{days}d"
+    return f"{left // 3600}h" if left >= 3600 else f"{left // 60}m"
 
 
 def main():
@@ -120,11 +124,14 @@ def main():
     # Line 2: model > effort > rate limits > context
     line2 = []
 
-    model = model.split(" (")[0]  # "Opus 4.8 (1M context)" → "Opus 4.8"
-    line2.append(f"{CL}{model}{R}")
-
     # Effort level (JSON field since v2.1.119); Opus 4.8 default=high, xhigh available
     effort = data.get("effort", {}).get("level")
+    if effort:
+        model = model.split(" (")[0]  # "Opus 4.8 (1M context)" / "Gemini 4 Neon (XHigh)" → base
+    else:
+        model = re.sub(r"\s*\([^)]*context[^)]*\)$", "", model, flags=re.IGNORECASE)
+    line2.append(f"{CL}{model}{R}")
+
     if effort:
         line2.append(f"{EFFORT}{effort}{R}")
 
