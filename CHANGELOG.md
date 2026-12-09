@@ -6,10 +6,13 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- `statusline.py` (Claude Code & Antigravity): removed the obsolete `+15%` context color offset (both CLIs already include system prompt and tools in `used_percentage`), ensured non-zero usage renders at least one bar cell, fixed the off-by-one hour drop in `fmt_left` with `NdHh` formatting for multi-day windows, and preserved variant suffixes such as `Orchestrator (Neon)` when no effort level is present.
+- `guard_adapter.py` and `guard.py`: translated Antigravity `edit_file` `Edits` batches into `MultiEdit` (instead of empty `Edit` strings), ran `guard.py` with `-I`, and extended `guard.py` self-protection to `~/.gemini/antigravity-cli/hooks/guard{,_adapter}.py` and `~/.gemini/config/hooks.json` (including blocking `"enabled": false` on the guard hook).
 - `svgl` now parses the complete XML and requires an SVG root before replacing an output file; XML declarations, embedded SVG strings and malformed documents no longer pass validation.
 
 ### Added
 
+- Antigravity CLI support under `.gemini/` (`guard_adapter.py`, `status_adapter.py`, `statusline.py`, `hooks.json`, `settings.example.json`, all 7 adapted skills under `.gemini/config/skills/` and `docs/antigravity.md`), validated in CI. `status_adapter.py` selects the active model's weekly quota bucket (`gemini-weekly` vs `3p-weekly`), parses `reset_time`, derives live context tokens and percentage from `current_usage`, and falls back through `workspace.project_dir`, `workspace.current_dir` and `cwd`.
 - Native `audit` for Claude Code and Codex, explicit invocation only: profiles the software and plans deep, quick and skipped checks, then covers performance, security via an ASVS 5.0 subagent and reliability, with references pinned to commits.
 - Unit tests for the `svgl` helper run in CI.
 - `verify-setup` configures project-specific checks and agent instructions; `repo-maintain` handles authorized security findings, PR/MR feedback and exact-commit CI checks.
@@ -20,6 +23,8 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- `AGENTS.md`/`CLAUDE.md`: adapted `## Models and scale` to map light/mid/top tiers across Claude Code (`haiku`/`sonnet`/`opus`), Codex CLI and Antigravity (`flash_lite`/`flash`/`pro`, or `swarm` model+effort), and neutralized the `Bash tool` wording in `## Irreversible steps`.
+- `audit` (`SKILL.md`): replaced Claude-only reviewer model names with harness-appropriate tiers across `.claude`, `.codex` and `.gemini`.
 - `audit` defaults to a lean run: live evidence is collected before the plan, extra directions go into the plan, agent counts are stated per stage, and only findings of medium severity or higher are written up and reviewed. The report now names a detection mechanism and a tracker mark for each finding and ships a findings registry; a re-audit starts from that registry and the changed code.
 - `CLAUDE.md`/`AGENTS.md`: every delegated agent sets model and effort by task (haiku for fetching and extraction, sonnet for search and review, opus/high for code and conclusions); agent count stated before launch and approval above 10 unless the user invoked the workflow by name.
 - `babysit` is instructions only: a `grep | awk` pipeline dedups incidents from journald, `docker logs` over ssh or `tail -F`; `watch.py` and its tests are removed. Claude streams it under `Monitor`, Codex runs timed foreground slices.

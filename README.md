@@ -1,15 +1,15 @@
 # my-ai-setup
 
-Shared setup for [Claude Code](https://code.claude.com/docs) and [OpenAI Codex CLI](https://developers.openai.com/codex/cli).
+Shared setup for [Claude Code](https://code.claude.com/docs), [OpenAI Codex CLI](https://developers.openai.com/codex/cli) and [Antigravity CLI](https://antigravity.google/docs/cli/reference).
 
 ## Features
 
-- **Guard** — blocks selected destructive commands and credential reads with a reason.
-- **Status line** — Claude Code script with context, cost and weekly limits with reset countdown; Codex uses its built-in status line.
+- **Guard** — blocks selected destructive commands and credential reads with a reason (with a `PreToolUse` adapter for Antigravity).
+- **Status line** — Claude Code and Antigravity CLI scripts with context, cost and weekly limits with reset countdown; Codex uses its built-in status line.
 
 ## Skills
 
-Native skill folders, without a plugin or marketplace. Claude: `/name`; Codex: `$name`.
+Native skill folders, without a plugin or marketplace. Claude / Antigravity: `/name`; Codex: `$name`.
 
 - **publish** — publish a repository or update its GitHub setup within the requested scope.
 - **svgl** — fetch brand and technology SVG logos, including theme and wordmark variants.
@@ -24,16 +24,17 @@ Native skill folders, without a plugin or marketplace. Claude: `/name`; Codex: `
 - Hooks: Python 3.10+; Claude's hook runner also uses `uv`.
 - `publish`: Git and authenticated GitHub CLI (`gh`); `repo-maintain`: authenticated host API/CLI access.
 - `svgl`: Bash, curl, jq and Python 3, with network access to svgl.app.
-- `babysit`: a log source (`journalctl`, `docker logs` over ssh, `tail -F`), `grep` and `awk`. Claude Code runs the pipeline under its `Monitor` tool; Codex runs it in timed foreground slices. Reports stay in the current chat, and monitoring ends with the session/deadline.
-- `ui-polish`: a runnable UI, `agent-browser` for screenshots and flows, and Codex CLI for the second reviewer (Claude CLI when run from Codex).
+- `babysit`: a log source (`journalctl`, `docker logs` over ssh, `tail -F`), `grep` and `awk`. Claude Code runs the pipeline under its `Monitor` tool; Codex and Antigravity run it in timed foreground slices. Reports stay in the current chat, and monitoring ends with the session/deadline.
+- `ui-polish`: a runnable UI, `agent-browser` for screenshots and flows, and a second CLI from a different model family (`codex` from Claude, `claude` from Codex or Gemini-backed Antigravity, `codex` from Claude-backed Antigravity).
 - `audit`: network access to raw.githubusercontent.com and api.github.com for the pinned references; load and scan tools (`k6`/`oha`/`wrk`, `py-spy`, `pprof`, `govulncheck`, `pip-audit`, `npm audit`, `gitleaks`) are used only when installed.
 
-`babysit` is available in both clients and creates no persistent schedule.
+`babysit` is available in all three clients and creates no persistent schedule.
 
 ## Setup
 
 - [Claude Code setup](docs/claude-code.md)
 - [Codex CLI setup](docs/codex.md)
+- [Antigravity CLI setup](docs/antigravity.md)
 
 ## Reply shortcuts
 

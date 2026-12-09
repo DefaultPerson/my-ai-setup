@@ -1,0 +1,38 @@
+# Antigravity CLI Setup
+
+## Setup
+
+Paste into Antigravity CLI (`agy`) — or follow the steps manually:
+
+```
+Prerequisites: Python 3.10+ (CI uses 3.12), available as python3. For /publish: git and authenticated gh.
+
+1. Download https://github.com/DefaultPerson/my-ai-setup to ~/projects/misc/my-ai-setup.
+2. Create ~/.gemini/antigravity-cli/hooks/ and ~/.gemini/config/skills/ if absent.
+   Install the guard, adapter and status line from the downloaded directory:
+   install -m 0644 ~/projects/misc/my-ai-setup/.claude/hooks/guard.py ~/.gemini/antigravity-cli/hooks/guard.py
+   install -m 0644 ~/projects/misc/my-ai-setup/.gemini/antigravity-cli/hooks/guard_adapter.py ~/.gemini/antigravity-cli/hooks/guard_adapter.py
+   cp ~/projects/misc/my-ai-setup/.gemini/antigravity-cli/hooks/status_adapter.py ~/.gemini/antigravity-cli/hooks/status_adapter.py
+   cp ~/projects/misc/my-ai-setup/.gemini/antigravity-cli/hooks/statusline.py ~/.gemini/antigravity-cli/hooks/statusline.py
+   (Or symlink ~/.gemini/antigravity-cli/hooks/guard.py -> ~/.claude/hooks/guard.py if Claude Code is also installed.)
+3. Merge the PreToolUse entry from .gemini/config/hooks.json into ~/.gemini/config/hooks.json.
+   Preserve unrelated hooks; set GUARD_PROTECTED_UNITS=<units> in the command if this host has protected systemd units.
+4. Merge statusLine from .gemini/antigravity-cli/settings.example.json into ~/.gemini/antigravity-cli/settings.json.
+   Preserve existing settings and trustedWorkspaces.
+5. Copy the desired directories from .gemini/config/skills/ into ~/.gemini/config/skills/,
+   or register ~/projects/misc/my-ai-setup/.gemini/config/skills in ~/.gemini/config/skills.json.
+   Antigravity CLI 1.5.16+ also discovers cross-tool skills from ~/.agents/skills/.
+6. Optionally symlink or copy AGENTS.md to ~/.gemini/AGENTS.md — author's coding style and rules.
+   # machine-specific rules go in ~/.gemini/config/rules/<name>.md with YAML frontmatter (trigger: always_on)
+7. Start a fresh session and verify /skills and the status line. Check guard_adapter.py directly
+   with representative PreToolUse JSON: harmless input should return allow and a protected operation deny.
+8. Keep ~/projects/misc/my-ai-setup: guard updates use this source path.
+```
+
+See README for skill descriptions and their prerequisites. Invoke skills by their plain names, for example `/svgl` or `/grill-me`.
+
+**Key differences from Claude Code:**
+- Config: `~/.gemini/antigravity-cli/settings.json` for CLI preferences and `statusLine`, `~/.gemini/config/hooks.json` for hooks, `~/.gemini/config/mcp_config.json` for MCP servers
+- Instructions: `~/.gemini/AGENTS.md` (or `GEMINI.md`)
+- Status line: `status_adapter.py` translates Antigravity JSON (live `current_usage` tokens, active-model weekly quota bucket `gemini-weekly` / `3p-weekly`, `reset_time`) into `statusline.py`
+- Skills: `~/.gemini/config/skills/` and `~/.gemini/config/skills.json` (plus `~/.agents/skills/` in CLI `1.5.16+`)

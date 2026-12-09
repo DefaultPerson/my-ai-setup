@@ -54,7 +54,7 @@ Default is lean; a full fan-out only on request. Reference: on 06.12.2026 a full
 - Before any fan-out state the agent count per stage and what it buys; start the next stage after reading the yield of the previous one.
 - Subagents only for live evidence, the security agent and each deep area; batch quick checks by direction, several per agent.
 - An auditor writes up at most 5 findings per assignment, medium and above, each with a concrete scenario; anything lower is one line and is not reviewed.
-- Review: one skeptic per medium-or-higher finding, who also sets the severity (Sonnet, medium effort; Opus for money, auth and whatever stays high). A second reviewer only for a finding that stays high or critical. No panels.
+- Review: one skeptic per medium-or-higher finding, who also sets the severity (mid-tier, medium effort; top-tier for money, auth and whatever stays high — e.g. Claude Sonnet/Opus). A second reviewer only for a finding that stays high or critical. No panels.
 - Measurements: one read-only batch per repository, after the auditors have asked for them.
 - A completeness critic runs once per repository, deep areas only, at most 5 gaps; skip it in a lean run.
 - Merge duplicates by theme with one agent per theme, not a report per part; subagents return structures, the orchestrator writes the files.
