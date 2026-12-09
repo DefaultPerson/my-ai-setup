@@ -1,0 +1,16 @@
+{
+  "shared-command-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "^(run_command|read_file|write_file|edit_file)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/python3 -I \"$HOME/.gemini/antigravity-cli/hooks/guard_adapter.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

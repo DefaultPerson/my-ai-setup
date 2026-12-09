@@ -789,7 +789,9 @@ def check_upload(cmd: str, args: list[str]) -> tuple[int, str | None]:
 def _home_paths(home: str) -> tuple[str, tuple[str, ...]]:
     return (home + '/projects/misc/my-ai-setup/.claude/hooks/guard.py',
             (home + '/.claude/hooks/guard.py', home + '/.claude-personal/hooks/guard.py',
-             home + '/.codex/hooks/guard.py'))
+             home + '/.codex/hooks/guard.py',
+             home + '/.gemini/antigravity-cli/hooks/guard.py',
+             home + '/.gemini/antigravity-cli/hooks/guard_adapter.py'))
 
 
 REPO_GUARD, DEPLOYED_GUARDS = _home_paths(HOME)
@@ -834,18 +836,47 @@ def is_allowed_install(cmd: str, args: list[str]) -> bool:
     except OSError:
         src = expand_path(pos[0])
     dst = posixpath.normpath(expand_path(pos[1]))
+    repo_root = REPO_GUARD.removesuffix('/.claude/hooks/guard.py')
+    allowed_pairs = (
+        (REPO_GUARD, HOME + '/.claude/hooks/guard.py'),
+        (repo_root + '/.codex/hooks/guard.py', HOME + '/.codex/hooks/guard.py'),
+        (repo_root + '/.gemini/antigravity-cli/hooks/guard_adapter.py',
+         HOME + '/.gemini/antigravity-cli/hooks/guard_adapter.py'),
+    )
+    for repo_src, live_dst in allowed_pairs:
+        try:
+            resolved_src = _realpath(repo_src)
+        except OSError:
+            resolved_src = repo_src
+        if src == resolved_src and dst == live_dst:
+            return True
+    return False
+
+
+GUARD_MARKERS = ('guard.py', 'guard_adapter.py')
+DISABLED_HOOK_RE = re.compile(r'"enabled"\s*:\s*false\b')
+
+
+def _has_guard(text: str) -> bool:
+    return any(m in (text or '') for m in GUARD_MARKERS)
+
+
+def _disables_guard_hook_json(content: str) -> bool:
     try:
-        repo = _realpath(REPO_GUARD)
-    except OSError:
-        repo = REPO_GUARD
-    codex_repo = _realpath(REPO_GUARD.removesuffix('/.claude/hooks/guard.py')
-                           + '/.codex/hooks/guard.py')
-    return ((src == repo and dst == HOME + '/.claude/hooks/guard.py')
-            or (src == codex_repo and dst == HOME + '/.codex/hooks/guard.py'))
+        parsed = json.loads(content)
+    except (ValueError, TypeError):
+        return False
+    if not isinstance(parsed, dict):
+        return False
+    for spec in parsed.values():
+        if isinstance(spec, dict) and spec.get('enabled') is False:
+            if _has_guard(json.dumps(spec)):
+                return True
+    return False
 
 
 def _check_settings_change(content, tool_name, edits) -> tuple[int, str | None]:
-    """Guard the guard: block a settings edit that unhooks guard.py."""
+    """Guard the guard: block a settings edit that unhooks guard.py or guard_adapter.py."""
     def bad_new(new):
         return 'disableAllHooks' in (new or '')
 
@@ -854,28 +885,38 @@ def _check_settings_change(content, tool_name, edits) -> tuple[int, str | None]:
     if tool_name == 'Write' and content is not None:
         if 'disableAllHooks' in content:
             return DENY, 'settings change adds disableAllHooks — that turns the guard off'
-        if ('"hooks"' in content or 'PreToolUse' in content) and 'guard.py' not in content:
-            return DENY, 'settings change replaces hooks without guard.py — keep the guard installed'
+        if _disables_guard_hook_json(content):
+            return DENY, 'settings change disables the guard hook — keep the guard enabled'
+        if ('"hooks"' in content or 'PreToolUse' in content) and not _has_guard(content):
+            return DENY, 'settings change replaces hooks without guard — keep the guard installed'
         return ALLOW, None
     if tool_name == 'Edit' and isinstance(edits, dict):
         old, new = edits.get('old_string', ''), edits.get('new_string', '')
         if bad_new(new):
             return DENY, 'settings edit adds disableAllHooks — that turns the guard off'
-        if 'guard.py' in old and 'guard.py' not in new:
-            return DENY, 'settings edit removes guard.py from hooks — keep the guard installed'
+        if _has_guard(old) and not _has_guard(new):
+            return DENY, 'settings edit removes guard from hooks — keep the guard installed'
+        if (('guard' in (old + new).lower() or 'PreToolUse' in (old + new))
+                and DISABLED_HOOK_RE.search(new or '') and not DISABLED_HOOK_RE.search(old or '')):
+            return DENY, 'settings edit disables the guard hook — keep the guard enabled'
         return ALLOW, None
     if tool_name == 'MultiEdit' and isinstance(edits, list):
         for e in edits:
             old, new = e.get('old_string', ''), e.get('new_string', '')
             if bad_new(new):
                 return DENY, 'settings edit adds disableAllHooks — that turns the guard off'
-            if 'guard.py' in old and 'guard.py' not in new:
-                return DENY, 'settings edit removes guard.py from hooks — keep the guard installed'
+            if _has_guard(old) and not _has_guard(new):
+                return DENY, 'settings edit removes guard from hooks — keep the guard installed'
+            if (('guard' in (old + new).lower() or 'PreToolUse' in (old + new))
+                    and DISABLED_HOOK_RE.search(new or '') and not DISABLED_HOOK_RE.search(old or '')):
+                return DENY, 'settings edit disables the guard hook — keep the guard enabled'
         return ALLOW, None
     return ALLOW, None
 
 
-SETTINGS_RE = re.compile(r'/(?:\.claude(?:-personal)?/settings[^/]*|\.codex/hooks)\.json$')
+SETTINGS_RE = re.compile(
+    r'/(?:\.claude(?:-personal)?/settings[^/]*|\.codex/hooks|\.gemini/config/hooks)\.json$'
+)
 
 
 def check_write_path(path: str, content=None, tool_name=None, edits=None,
