@@ -23,6 +23,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- `AGENTS.md`/`CLAUDE.md`: mapped Antigravity top-tier `invoke_subagent` to `inherit` (instead of downgrading to `pro`), skipped `max` effort, noted installed cross-family CLIs like `codex`, expanded stdout masking to logs/DB rows/scraped pages, bulleted `Sources`, and added five one-line work rules from the session audit (remote fetch and post-merge worktree/branch/shell cleanup, lean UI/docs with desktop+mobile headless visual check, low-cost defaults with small-sample/historical validation first, upfront user inputs with agent-paced estimates and plan checkbox sync, and autonomous minor reversible decisions).
 - `AGENTS.md`/`CLAUDE.md`: adapted `## Models and scale` to map light/mid/top tiers across Claude Code (`haiku`/`sonnet`/`opus`), Codex CLI and Antigravity (`flash_lite`/`flash`/`pro`, or `swarm` model+effort), and neutralized the `Bash tool` wording in `## Irreversible steps`.
 - `audit` (`SKILL.md`): replaced Claude-only reviewer model names with harness-appropriate tiers across `.claude`, `.codex` and `.gemini`.
 - `audit` defaults to a lean run: live evidence is collected before the plan, extra directions go into the plan, agent counts are stated per stage, and only findings of medium severity or higher are written up and reviewed. The report now names a detection mechanism and a tracker mark for each finding and ships a findings registry; a re-audit starts from that registry and the changed code.
