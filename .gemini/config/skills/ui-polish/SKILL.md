@@ -14,7 +14,7 @@ Work autonomously: state the plan and budget, then run without questions. Ask on
 
 ## Council
 
-- Two independent reviewers from different model families. Antigravity: a subagent (`invoke_subagent`, `Model: pro`), plus `claude -p --model opus "<brief with screenshot paths>"` when Antigravity runs Gemini, or `codex exec -s read-only -c model=<sol slug> -c model_reasoning_effort=high -i <screenshots> "<brief>"` (slug from `codex debug models`) when Antigravity runs Claude. If one is unavailable, use the other alone and say so; never present one model as two.
+- Two independent reviewers from different model families. Antigravity: a subagent (`invoke_subagent`, `Model: Gemini Helium (High)`), plus `claude -p --model opus "<brief with screenshot paths>"` when Antigravity runs Gemini, or `codex exec -s read-only -c model=<sol slug> -c model_reasoning_effort=high -i <screenshots> "<brief>"` (slug from `codex debug models`) when Antigravity runs Claude. If one is unavailable, use the other alone and say so; never present one model as two.
 - Both get the same read-only packet: brief, criteria, current screenshots, references, flow results, revision and the diff against the baseline; they may read the code. No earlier scores or other verdicts.
 - Reply contract: `SCORES <criterion>=N/10 …`, then `F1 [blocker|should|nit] <screen>: <observation>. Fix: <suggestion>`. blocker = primary task broken or unreadable; should = a defect users will hit; nit = the rest. Missing evidence is `unassessed`, not a score.
 
