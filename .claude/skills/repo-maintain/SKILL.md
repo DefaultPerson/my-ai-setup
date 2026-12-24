@@ -1,6 +1,6 @@
 ---
 name: repo-maintain
-description: Resolve authorized repository security findings and PR/MR issues, verifying the resulting commit and CI.
+description: "Work through a repository's open maintenance items (Dependabot, code-scanning and secret-scanning alerts, PR/MR review comments, failing CI) and verify the result on the exact pushed commit. Use when asked to check or fix alerts, answer review or bot comments, get a PR green or ready to merge, or clean up open PRs, in any language. Not for building features."
 ---
 
 Use available native tools/APIs, `gh` or `glab`; no other skill or plugin is required. A read-only request authorizes inspection only.

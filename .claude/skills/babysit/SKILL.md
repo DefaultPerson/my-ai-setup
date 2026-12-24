@@ -1,6 +1,6 @@
 ---
 name: babysit
-description: Watch a log source for the rest of this session through a quiet dedup filter, and diagnose or fix incidents within agreed scope. No persistent monitoring.
+description: "Watch the logs of a running service, container, bot or job for the rest of this session through a quiet dedup filter, and diagnose or fix incidents within the agreed scope. Use when asked to watch, monitor, follow or keep an eye on something, to see whether an error comes back, or to make sure it stays stable after a deploy, restart or fix, in any language. Not for a one-off log read or permanent monitoring."
 argument-hint: "<unit, container or log> [deadline] | status | stop"
 ---
 

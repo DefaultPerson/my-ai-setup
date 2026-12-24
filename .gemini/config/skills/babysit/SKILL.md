@@ -1,6 +1,6 @@
 ---
 name: babysit
-description: Set up session-only log/event monitoring with quiet incident filtering and bounded in-scope diagnosis or fixes. No persistent monitoring.
+description: "Watch the logs of a running service, container, bot or job for the rest of this session through a quiet dedup filter, and diagnose or fix incidents within the agreed scope. Use when asked to watch, monitor, follow or keep an eye on something, to see whether an error comes back, or to make sure it stays stable after a deploy, restart or fix, in any language. Not for a one-off log read or permanent monitoring."
 ---
 
 Use `source → deterministic filter → incident → bounded diagnosis/fix → real scenario validation → current-chat report`.

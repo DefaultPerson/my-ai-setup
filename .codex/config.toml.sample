@@ -5,6 +5,8 @@ model_reasoning_effort = "high"
 approval_policy = "on-request"
 
 [features]
+# Codex 0.176+ hides skill descriptions by default; agents need them to pick a skill on their own
+omit_skill_descriptions = false
 apps = false
 tool_suggest = false
 
