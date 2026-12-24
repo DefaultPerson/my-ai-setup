@@ -23,9 +23,10 @@ Prerequisites: Python 3.10+ (CI uses 3.12), available as python3. For /publish: 
 7. Optionally add shell aliases (see below).
 8. Open /hooks in Codex and trust the PreToolUse hook; review it again after changing
    its command, matcher or timeout.
-9. Start a fresh session. Check guard.py directly with representative hook JSON, without
-   executing the tools: harmless input should be allowed and a protected operation denied.
-   Configure the status line with /statusline.
+9. Start a fresh session and verify everything installed from config works:
+   - Test `~/.codex/hooks/guard.py` directly with representative PreToolUse JSON without executing tools: harmless input must allow and a protected operation must deny.
+   - Syntax-check any installed skill scripts (`bash -n ~/.codex/skills/*/scripts/*.sh` if present) and run `python3 -m unittest discover -s ~/projects/misc/my-ai-setup/tests -v`.
+   - Verify skills load (including `$simplify`) and configure the status line with `/statusline`.
 10. Keep ~/projects/misc/my-ai-setup: guard updates use this source path.
 ```
 

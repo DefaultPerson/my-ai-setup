@@ -18,6 +18,7 @@ Native skill folders, without a plugin or marketplace. Claude / Antigravity: `/n
 - **babysit** — watch journald, `docker logs` or a log file through a `grep | awk` dedup filter for the session; make authorized fixes and report here.
 - **repo-maintain** — address security findings, PR/MR feedback and failing CI within the authorized scope; waits for CI and merges only through an explicit merge gate.
 - **audit** — audit an app for performance, security and reliability: pick what matters for this software, go deep on the riskiest areas, skip the rest with reasons; report only by default.
+- **simplify** *(Codex and Antigravity only; Claude Code has built-in `/simplify`)* — three-lens pre-commit cleanup (code reuse, quality, efficiency) on recent `git diff` without changing behavior.
 
 ## Prerequisites
 

@@ -10,10 +10,12 @@
 
 ## Work
 - Git: English imperative Conventional Commits, header ≤72 characters, one purpose, explicit path staging. Use the default branch and push there when asked; create branches and merge PRs only when explicitly requested. Reuse an existing PR.
-- Fetch remote and check existing branches/PRs before inspecting or starting work; after merge, delete your own merged worktrees and branches and stop idle background shells.
+- Fetch remote and check existing branches/PRs before inspecting or starting work; when done or after merge, delete your own merged/obsolete branches (local and remote), worktrees, temporary files/scripts, verified temporary backups and idle background shells without touching others' active worktrees.
 - Make surgical edits and implement the full requested behavior with minimal extras. Follow the user's numbers, scope and structure literally.
 - Keep UI, plans and docs lean (no filler copy, over-engineering or gratuitous file splits); inspect UI changes visually on desktop and mobile headless before reporting ready.
 - Report unrelated pre-existing bugs/performance issues in one final line; fix them only if required for the task. Commit tests only when requested or already customary for such changes.
+- Before committing non-trivial code edits (not docs/typo), run built-in `/simplify` (Claude Code) or the `simplify` skill (Codex/Antigravity) to remove duplicates, dead code, unnecessary guards and copy-paste/mock-only tests, then re-run checks.
+- Reserve full multi-agent code review (`/code-review` or a second model family) for high-risk edits (money/payments, auth/RBAC/security, DB migrations, large refactors), not routine changes; verify findings against real lines, fix only real bugs/contracts (never `pre_existing` or `nit`), and stop after 2 rounds or a repeated `(file, symbol)` edit.
 - Claim "done", "works" or "fixed" only after observing the user's scenario on the real target. Restart/healthcheck/HTTP 200/queued/API success is insufficient; otherwise say "applied, not verified" and how to check. Bound background waits by a deadline.
 - Default to free or low-cost APIs and models; validate on small samples or existing historical data before paid full runs or multi-day live waits.
 - Plans retain every agreed constraint. Final reports cover the whole task, list every unmet request/side ask/constraint with reasons, and give N/M for collections.

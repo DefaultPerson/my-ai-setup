@@ -24,8 +24,11 @@ Prerequisites: Python 3.10+ (CI uses 3.12), available as python3. For /publish: 
    Antigravity CLI 1.5.16+ also discovers cross-tool skills from ~/.agents/skills/.
 6. Optionally symlink or copy AGENTS.md to ~/.gemini/AGENTS.md — author's coding style and rules.
    # machine-specific rules go in ~/.gemini/config/rules/<name>.md with YAML frontmatter (trigger: always_on)
-7. Start a fresh session and verify /skills and the status line. Check guard_adapter.py directly
-   with representative PreToolUse JSON: harmless input should return allow and a protected operation deny.
+7. Start a fresh session and verify everything installed from config works:
+   - Check `/skills` (including `/simplify`) and that the status line renders.
+   - Test `~/.gemini/antigravity-cli/hooks/guard_adapter.py` directly with representative PreToolUse JSON: harmless input must return allow and a protected operation deny.
+   - Test `~/.gemini/antigravity-cli/hooks/status_adapter.py` on sample JSON (exit 0, non-empty output).
+   - Syntax-check any installed skill scripts (`bash -n`) and run `python3 -m unittest discover -s ~/projects/misc/my-ai-setup/tests -v`.
 8. Keep ~/projects/misc/my-ai-setup: guard updates use this source path.
 ```
 

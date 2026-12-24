@@ -20,9 +20,11 @@ Prerequisites: Python 3.10+ (CI uses 3.12), uv. For /publish: git and authentica
 5. Optionally merge CLAUDE.md into ~/.claude/CLAUDE.md — author's coding style and rules.
    # machine-specific rules (paths, services, sudo habits) go in ~/.claude/rules/<name>.md, not in CLAUDE.md
 6. Optionally add shell aliases (see below).
-7. Restart Claude Code and check that the status line appears. Check guard.py directly
-   with representative hook JSON, without executing the tools: harmless input should be
-   allowed and a protected operation denied.
+7. Restart Claude Code and verify everything installed from config works:
+   - Check that the status line appears and test `~/.claude/hooks/statusline.py` directly on sample JSON (exit 0, non-empty output).
+   - Test `~/.claude/hooks/guard.py` directly with representative PreToolUse JSON without executing tools: harmless input must allow and a protected operation must deny.
+   - Syntax-check any installed skill scripts (`bash -n ~/.claude/skills/*/scripts/*.sh` if present) and run `python3 -m unittest discover -s ~/projects/misc/my-ai-setup/tests -v`.
+   - If LSP plugins are enabled, verify each language server binary is on `PATH` and starts (`--version`).
 8. Keep ~/projects/misc/my-ai-setup: guard updates use this source path.
 ```
 
