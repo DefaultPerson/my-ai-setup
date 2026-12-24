@@ -30,15 +30,17 @@ def visible_len(s: str) -> int:
     return len(ANSI_RE.sub("", s))
 
 
-def get_branch(project_dir: str) -> str:
+def get_repo(cwd: str) -> tuple[str, str]:
+    """Root and branch of the git checkout that contains cwd."""
     try:
         result = subprocess.run(
-            ["git", "-C", project_dir, "rev-parse", "--abbrev-ref", "HEAD"],
-            capture_output=True, text=True, timeout=1
+            ["git", "-C", cwd, "rev-parse", "--show-toplevel", "--abbrev-ref", "HEAD"],
+            capture_output=True, text=True, timeout=1, check=True
         )
-        return result.stdout.strip() if result.returncode == 0 else ""
+        root, branch = result.stdout.splitlines()
+        return root, branch
     except Exception:
-        return ""
+        return "", ""
 
 
 def format_bar(pct: float, width: int = 7) -> tuple[str, str]:
@@ -85,10 +87,11 @@ def main():
         debug_path = Path(tempfile.gettempdir()) / "claude-statusline-debug.json"
         debug_path.write_text(json.dumps(data, indent=2, default=str))
 
-    project_dir = data.get("workspace", {}).get("project_dir", "")
+    workspace = data.get("workspace", {})
+    project_dir = workspace.get("project_dir", "")
     model = data.get("model", {}).get("display_name", "?")
-    session_name = data.get("session_name", "")
-    branch = get_branch(project_dir)
+    # The session can move to another worktree or repo, so ask git about the current dir.
+    root, branch = get_repo(workspace.get("current_dir") or project_dir)
 
     # Context info — prefer new API fields, fallback to context_window
     ctx_window = data.get("context_window", {})
@@ -99,8 +102,9 @@ def main():
     # five_hour = rate_limits.get("five_hour", {})
     seven_day = rate_limits.get("seven_day") or {}
 
-    # Project folder name
-    folder = Path(project_dir).name if project_dir else ""
+    # Project folder name, or the current checkout's when the project is outside it
+    moved = root and not Path(project_dir).resolve().is_relative_to(root)
+    folder = Path(root if moved else project_dir).name
 
     # ANSI colors — Claude-branded palette (warm earth)
     D = "\033[2m"   # dim
@@ -121,10 +125,10 @@ def main():
     if branch:
         line1.append(f"{BRANCH}{branch}{R}")
 
-    # Line 2: model > effort > rate limits > context
+    # Line 2: model > effort > rate limits > context > cost
     line2 = []
 
-    # Effort level (JSON field since v2.1.119); Opus 4.8 default=high, xhigh available
+    # Effort level (JSON field since v2.1.119)
     effort = data.get("effort", {}).get("level")
     if effort:
         model = model.split(" (")[0]  # "Opus 4.8 (1M context)" / "Gemini 4 Neon (XHigh)" → base
@@ -166,11 +170,12 @@ def main():
     if cost_usd:
         line2.append(f"{MONEY}${cost_usd:.2f}{R}")
 
-    # Accent marker (coral) on each line + adaptive: one line if it fits $COLUMNS, else two
+    # Accent marker (coral) on each line + adaptive: one line if it fits, else two.
+    # Claude Code cuts a line that isn't at least 4 columns narrower than the terminal.
     MARK = f"{CL}▌{R} "
     one_line = MARK + SEP.join(line1 + line2)
     cols = int(os.environ.get("COLUMNS") or 0)
-    if cols and visible_len(one_line) > cols and line1:
+    if cols and visible_len(one_line) > cols - 4 and line1:
         print(MARK + SEP.join(line1) + "\n" + MARK + SEP.join(line2))
     else:
         print(one_line)
