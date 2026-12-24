@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Claude Code status line: dir >> branch >> model >> effort >> rate limits >> context >> cost"""
+"""Claude Code status line: dir >> branch >> model >> effort >> rate limits >> context >> cold cache >> cost"""
 import json
 import os
 import re
@@ -125,7 +125,7 @@ def main():
     if branch:
         line1.append(f"{BRANCH}{branch}{R}")
 
-    # Line 2: model > effort > rate limits > context > cost
+    # Line 2: model > effort > rate limits > context > cold cache > cost
     line2 = []
 
     # Effort level (JSON field since v2.1.119)
@@ -162,6 +162,12 @@ def main():
         bar, color = format_bar(pct)
         tokens = ctx_window.get("total_input_tokens") or 0
         line2.append(f"{bar} {color}{tokens / 1000:.0f}k{R}")
+
+    # Cold prompt cache: tokens the next request writes again; small contexts are cheap
+    cache = data.get("prompt_cache") or {}
+    recache = cache.get("recache_tokens_if_cold") or 0
+    if cache.get("warm") is False and recache > 100_000:
+        line2.append(f"{YELLOW}cold {recache / 1000:.0f}k{R}")
 
     # Session cost — Claude Code's API-equivalent estimate (cost.total_cost_usd:
     # tokens incl. cache × model list price). Phantom money on a subscription;
