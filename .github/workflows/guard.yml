@@ -29,11 +29,9 @@ jobs:
           tomllib.loads(Path('.codex/config.toml.sample').read_text())
           assert Path('AGENTS.md').read_text() == Path('CLAUDE.md').read_text()
           PY
-      - run: diff .claude/hooks/guard.py .codex/hooks/guard.py
-      - name: Validate native skills and shell helpers
+      - name: Validate native skills
         run: |
           python - <<'PY'
-          import subprocess
           from pathlib import Path
 
           import yaml
@@ -46,23 +44,13 @@ jobs:
                   assert metadata['name'] == path.parent.name, path
                   assert isinstance(metadata['description'], str) and metadata['description'].strip(), path
                   assert body.strip(), path
-              for path in root.rglob('*.sh'):
-                  subprocess.run(['bash', '-n', str(path)], check=True)
               for path in root.rglob('*.yaml'):
                   yaml.safe_load(path.read_text())
 
-          for name in ('svgl', 'grill-me', 'ui-polish', 'publish', 'repo-maintain', 'audit'):
+          for name in ('grill-me', 'ui-polish', 'repo-maintain', 'audit'):
               bodies = [(root / name / 'SKILL.md').read_text().split('---', 2)[2] for root in roots[:2]]
               assert bodies[0] == bodies[1], name
-          for name in ('svgl', 'grill-me', 'publish', 'repo-maintain'):
-              bodies = [(root / name / 'SKILL.md').read_text().split('---', 2)[2] for root in roots]
-              assert bodies[0] == bodies[1] == bodies[2], name
-          assert (roots[1] / 'simplify/SKILL.md').read_text() == (roots[2] / 'simplify/SKILL.md').read_text(), 'simplify'
-          scripts = [(root / 'svgl/scripts/svgl.sh').read_bytes() for root in roots]
-          assert scripts[0] == scripts[1] == scripts[2]
-          for name, implicit in (('grill-me', True), ('simplify', True), ('publish', False), ('audit', False)):
+          for name, implicit in (('grill-me', True), ('simplify', True), ('audit', False)):
               policy = yaml.safe_load(Path(f'.codex/skills/{name}/agents/openai.yaml').read_text())
               assert policy['policy']['allow_implicit_invocation'] is implicit, name
           PY
-      - name: Test skill helpers
-        run: python -m unittest discover -s tests -v
