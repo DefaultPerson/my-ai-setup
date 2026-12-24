@@ -5,11 +5,11 @@
 Paste into Codex — or follow the steps manually:
 
 ```
-Prerequisites: Python 3.10+ (CI uses 3.12), available as python3. For /publish: git and authenticated gh.
+Prerequisites: Python 3.10+ (CI uses 3.12), available as python3.
 
 1. Download https://github.com/DefaultPerson/my-ai-setup to ~/projects/misc/my-ai-setup.
-2. Create ~/.codex/hooks/ if absent. Install the guard from the downloaded directory:
-   install -m 0644 ~/projects/misc/my-ai-setup/.codex/hooks/guard.py ~/.codex/hooks/guard.py
+2. Create ~/.codex/hooks/ if absent. Install the guard shared by all three clients from the downloaded directory:
+   install -m 0644 ~/projects/misc/my-ai-setup/.claude/hooks/guard.py ~/.codex/hooks/guard.py
    Preserve unrelated hook files.
 3. Merge the PreToolUse entry from .codex/hooks.json into ~/.codex/hooks.json:
    matcher Bash|apply_patch, command python3 "$HOME/.codex/hooks/guard.py".
@@ -25,14 +25,13 @@ Prerequisites: Python 3.10+ (CI uses 3.12), available as python3. For /publish: 
    its command, matcher or timeout.
 9. Start a fresh session and verify everything installed from config works:
    - Test `~/.codex/hooks/guard.py` directly with representative PreToolUse JSON without executing tools: harmless input must allow and a protected operation must deny.
-   - Syntax-check any installed skill scripts (`bash -n ~/.codex/skills/*/scripts/*.sh` if present) and run `python3 -m unittest discover -s ~/projects/misc/my-ai-setup/tests -v`.
    - Verify skills load (including `$simplify`) and configure the status line with `/statusline`.
 10. Keep ~/projects/misc/my-ai-setup: guard updates use this source path.
 ```
 
-See README for skill descriptions and their prerequisites. Invoke skills by their plain names, for example `$svgl` or `$grill-me`. `babysit` uses current-session events or foreground execution and reports in the same chat; it creates no persistent schedule.
+See README for skill descriptions and their prerequisites. Invoke skills by their plain names, for example `$ui-polish` or `$grill-me`. `babysit` uses current-session events or foreground execution and reports in the same chat; it creates no persistent schedule.
 
-When upgrading, verify the native skills load, then retire `as@as`, the Codex-only installation of `codex@openai-codex`, their unused marketplace sources, and old native `verify-done`/`verify-setup`/`autoresearch`/`repo-context` after checking saved copies. Keep the system `skill-creator` and one user copy of `publish` in `~/.codex/skills`.
+When upgrading, verify the native skills load, then retire `as@as`, the Codex-only installation of `codex@openai-codex`, their unused marketplace sources, and old native `verify-done`/`verify-setup`/`autoresearch`/`repo-context` after checking saved copies. Keep the system `skill-creator`.
 
 Check project `.agents/skills` for old `commit`, `push-and-pr`, `publish` and `repo-context` copies too: ignored files are still discoverable. Copying this setup does not uninstall older hooks, skills or plugins; preserve unrelated installations.
 

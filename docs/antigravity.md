@@ -5,7 +5,7 @@
 Paste into Antigravity CLI (`agy`) — or follow the steps manually:
 
 ```
-Prerequisites: Python 3.10+ (CI uses 3.12), available as python3. For /publish: git and authenticated gh.
+Prerequisites: Python 3.10+ (CI uses 3.12), available as python3.
 
 1. Download https://github.com/DefaultPerson/my-ai-setup to ~/projects/misc/my-ai-setup.
 2. Create ~/.gemini/antigravity-cli/hooks/ and ~/.gemini/config/skills/ if absent.
@@ -19,20 +19,24 @@ Prerequisites: Python 3.10+ (CI uses 3.12), available as python3. For /publish: 
    Preserve unrelated hooks; set GUARD_PROTECTED_UNITS=<units> in the command if this host has protected systemd units.
 4. Merge statusLine from .gemini/antigravity-cli/settings.example.json into ~/.gemini/antigravity-cli/settings.json.
    Preserve existing settings and trustedWorkspaces.
-5. Copy the desired directories from .gemini/config/skills/ into ~/.gemini/config/skills/,
-   or register ~/projects/misc/my-ai-setup/.gemini/config/skills in ~/.gemini/config/skills.json.
+5. Register both skill sources in ~/.gemini/config/skills.json, or copy the same directories into ~/.gemini/config/skills/:
+   {"entries": [
+     {"path": "<repo>/.gemini/config/skills", "include_only": ["audit", "babysit", "ui-polish"]},
+     {"path": "<repo>/.codex/skills", "include_only": ["grill-me", "repo-maintain", "simplify"]}
+   ]}
+   # <repo> is the absolute path of ~/projects/misc/my-ai-setup; keep include_only, the other Codex skills are Codex-specific
    Antigravity CLI 1.5.16+ also discovers cross-tool skills from ~/.agents/skills/.
 6. Optionally symlink or copy AGENTS.md to ~/.gemini/AGENTS.md — author's coding style and rules.
-   # machine-specific rules go in ~/.gemini/config/rules/<name>.md with YAML frontmatter (trigger: always_on)
+   # machine-specific rules go in ~/.gemini/config/rules/<name>.md with YAML frontmatter (trigger: always_on);
+   # put the agent tiers there: cheapest `flash_lite`, middle `Gemini Helium (Low/Medium/High)`, top `inherit`
 7. Start a fresh session and verify everything installed from config works:
    - Check `/skills` (including `/simplify`) and that the status line renders.
    - Test `~/.gemini/antigravity-cli/hooks/guard_adapter.py` directly with representative PreToolUse JSON: harmless input must return allow and a protected operation deny.
    - Test `~/.gemini/antigravity-cli/hooks/status_adapter.py` on sample JSON (exit 0, non-empty output).
-   - Syntax-check any installed skill scripts (`bash -n`) and run `python3 -m unittest discover -s ~/projects/misc/my-ai-setup/tests -v`.
 8. Keep ~/projects/misc/my-ai-setup: guard updates use this source path.
 ```
 
-See README for skill descriptions and their prerequisites. Invoke skills by their plain names, for example `/svgl` or `/grill-me`.
+See README for skill descriptions and their prerequisites. Invoke skills by their plain names, for example `/ui-polish` or `/grill-me`.
 
 **Key differences from Claude Code:**
 - Config: `~/.gemini/antigravity-cli/settings.json` for CLI preferences and `statusLine`, `~/.gemini/config/hooks.json` for hooks, `~/.gemini/config/mcp_config.json` for MCP servers

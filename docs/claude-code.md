@@ -5,7 +5,7 @@
 Paste into Claude Code — or follow the steps manually:
 
 ```
-Prerequisites: Python 3.10+ (CI uses 3.12), uv. For /publish: git and authenticated gh.
+Prerequisites: Python 3.10+ (CI uses 3.12), uv.
 
 1. Download https://github.com/DefaultPerson/my-ai-setup to ~/projects/misc/my-ai-setup.
 2. Create ~/.claude/hooks/ if absent. Install the guard from the downloaded directory:
@@ -14,8 +14,10 @@ Prerequisites: Python 3.10+ (CI uses 3.12), uv. For /publish: git and authentica
 3. Copy the desired directories from .claude/skills/ into ~/.claude/skills/.
    Include each skill's scripts and metadata; preserve unrelated skills. No plugin is needed.
 4. Merge the needed entries from .claude/settings.example.json into ~/.claude/settings.json:
-   the guard PreToolUse hook, statusLine, and relevant preferences. Create the file if absent;
+   the guard PreToolUse and PreSkillShellCommand hooks, statusLine, and relevant preferences. Create the file if absent;
    preserve existing settings and hooks, including agent integrations. Do not duplicate matching entries.
+   # onFailure needs Claude Code 2.1.295+, PreSkillShellCommand 2.1.332+. A guard that can't start blocks
+   # the matched tools; repair it from the prompt with `! <command>`.
    # Windows: install Git Bash for the hook runner; keep the $HOME paths as they are
 5. Optionally merge CLAUDE.md into ~/.claude/CLAUDE.md — author's coding style and rules.
    # machine-specific rules (paths, services, sudo habits) go in ~/.claude/rules/<name>.md, not in CLAUDE.md
@@ -23,12 +25,11 @@ Prerequisites: Python 3.10+ (CI uses 3.12), uv. For /publish: git and authentica
 7. Restart Claude Code and verify everything installed from config works:
    - Check that the status line appears and test `~/.claude/hooks/statusline.py` directly on sample JSON (exit 0, non-empty output).
    - Test `~/.claude/hooks/guard.py` directly with representative PreToolUse JSON without executing tools: harmless input must allow and a protected operation must deny.
-   - Syntax-check any installed skill scripts (`bash -n ~/.claude/skills/*/scripts/*.sh` if present) and run `python3 -m unittest discover -s ~/projects/misc/my-ai-setup/tests -v`.
    - If LSP plugins are enabled, verify each language server binary is on `PATH` and starts (`--version`).
 8. Keep ~/projects/misc/my-ai-setup: guard updates use this source path.
 ```
 
-See README for skill descriptions and their prerequisites. Invoke skills by their plain names, for example `/svgl` or `/grill-me`.
+See README for skill descriptions and their prerequisites. Invoke skills by their plain names, for example `/ui-polish` or `/grill-me`.
 
 When upgrading, verify the native skills load, then retire `as@as` and its marketplace, `verify-done`, `verify-setup`, `autoresearch`, `repo-context` and the old `grilling` dependency after checking saved copies. Keep one user registration per retained plugin; remove redundant project registrations without deleting shared cache files still in use. `babysit` streams the filter through the `Monitor` tool and reports in the same chat.
 

@@ -6,12 +6,15 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- `statusline.py` (Claude Code): the branch and folder follow the session's current checkout instead of the launch directory, so another worktree or repository no longer shows the wrong branch; the line wraps 4 columns earlier, before Claude Code cuts its end.
 - `statusline.py` (Claude Code & Antigravity): removed the obsolete `+15%` context color offset (both CLIs already include system prompt and tools in `used_percentage`), ensured non-zero usage renders at least one bar cell, fixed the off-by-one hour drop in `fmt_left` with `NdHh` formatting for multi-day windows, and preserved variant suffixes such as `Orchestrator (Neon)` when no effort level is present.
 - `guard_adapter.py` and `guard.py`: translated Antigravity `edit_file` `Edits` batches into `MultiEdit` (instead of empty `Edit` strings), ran `guard.py` with `-I`, and extended `guard.py` self-protection to `~/.gemini/antigravity-cli/hooks/guard{,_adapter}.py` and `~/.gemini/config/hooks.json` (including blocking `"enabled": false` on the guard hook).
 - `svgl` now parses the complete XML and requires an SVG root before replacing an output file; XML declarations, embedded SVG strings and malformed documents no longer pass validation.
 
 ### Added
 
+- `statusline.py` (Claude Code): a `cold NNNk` segment when the prompt cache has expired and the next request would write more than 100k tokens again.
+- `settings.example.json` (Claude Code): `onFailure: "block"` on the guard, so a guard that can't start or times out blocks the call, and the guard on `PreSkillShellCommand`, which covers commands injected by skills.
 - Antigravity CLI support under `.gemini/` (`guard_adapter.py`, `status_adapter.py`, `statusline.py`, `hooks.json`, `settings.example.json`, all 7 adapted skills under `.gemini/config/skills/` and `docs/antigravity.md`), validated in CI. `status_adapter.py` selects the active model's weekly quota bucket (`gemini-weekly` vs `3p-weekly`), parses `reset_time`, derives live context tokens and percentage from `current_usage`, and falls back through `workspace.project_dir`, `workspace.current_dir` and `cwd`.
 - Native `audit` for Claude Code and Codex, explicit invocation only: profiles the software and plans deep, quick and skipped checks, then covers performance, security via an ASVS 5.0 subagent and reliability, with references pinned to commits.
 - Unit tests for the `svgl` helper run in CI.
@@ -23,6 +26,9 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- `AGENTS.md`/`CLAUDE.md`: cut from 7.7 to 3.6 KB. Constraints, permissions and personal conventions stay in shorter form; general advice the models follow anyway, per-harness model names, and the `pkill -f` rule that `guard.py` enforces are gone. Repeated test runs are capped. Antigravity agent tiers moved to its local rules file.
+- `babysit` and `repo-maintain` descriptions say when to use them, so agents invoke them without being given the name. `config.toml.sample` turns skill descriptions back on, because Codex 0.176+ hides them from the model by default.
+- Codex installs `guard.py` from `.claude/hooks/`, and Antigravity loads `grill-me`, `repo-maintain` and `simplify` from `.codex/skills/`; the identical copies and their CI parity checks are removed.
 - `AGENTS.md`/`CLAUDE.md` and Antigravity `audit`/`ui-polish` skills: routed mid-tier and routine/planned code subagents in Antigravity to `Gemini Helium (Low/Medium/High)` (replacing `flash`/`pro`), keeping `inherit` for complex architecture, deep debugging, infra, money/security and conclusions you act on.
 - `AGENTS.md`/`CLAUDE.md`: mapped Antigravity top-tier `invoke_subagent` to `inherit` (instead of downgrading to `pro`), skipped `max` effort, noted installed cross-family CLIs like `codex`, expanded stdout masking to logs/DB rows/scraped pages, bulleted `Sources`, and added five one-line work rules from the session audit (remote fetch and post-merge worktree/branch/shell cleanup, lean UI/docs with desktop+mobile headless visual check, low-cost defaults with small-sample/historical validation first, upfront user inputs with agent-paced estimates and plan checkbox sync, and autonomous minor reversible decisions).
 - `AGENTS.md`/`CLAUDE.md`: adapted `## Models and scale` to map light/mid/top tiers across Claude Code (`haiku`/`sonnet`/`opus`), Codex CLI and Antigravity (`flash_lite`/`flash`/`pro`, or `swarm` model+effort), and neutralized the `Bash tool` wording in `## Irreversible steps`.
@@ -53,6 +59,7 @@ All notable changes to this project will be documented in this file.
 
 ### Removed
 
+- `svgl` with its tests, `publish`, and the unused `scr`, `eli` and `foc` reply aliases.
 - `verify-setup`; the global agent instructions already require real-scenario verification.
 - `autoresearch`, moved to the `hydra-monitors/hm-core` project skills.
 - Legacy `as` installations, redundant native skill copies and duplicate Claude project registrations from the desktop/server setup; kept current native skills and the system skill creator.
