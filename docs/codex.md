@@ -17,7 +17,8 @@ Prerequisites: Python 3.10+ (CI uses 3.12), available as python3.
    and do not duplicate a matching entry.
 4. Copy the desired directories from .codex/skills/ into ~/.codex/skills/.
    Include each skill's scripts and metadata; preserve unrelated skills. No plugin is needed.
-5. Merge desired preferences from .codex/config.toml.sample into ~/.codex/config.toml;
+5. Merge desired preferences from .codex/config.toml.sample into ~/.codex/config.toml
+   and copy .codex/themes/claude-warm.tmTheme into ~/.codex/themes/;
    create the file if absent, preserving existing configuration and MCP servers.
 6. Optionally merge AGENTS.md into ~/.codex/AGENTS.md — author's coding style and rules.
 7. Optionally add shell aliases (see below).
@@ -38,7 +39,7 @@ Check project `.agents/skills` for old `commit`, `push-and-pr`, `publish` and `r
 **Key differences from Claude Code:**
 - Config: `config.toml` (TOML) instead of `settings.json`
 - Instructions: `AGENTS.md` instead of `CLAUDE.md`
-- Status line: built-in `/statusline` picker and `tui.status_line` items
+- Status line: built-in `/statusline` picker, `tui.status_line` items (`context-used`, `fast-mode`, etc.), custom `.tmTheme` in `~/.codex/themes/`, `tui.terminal_title` (`/title`), and optional MCP providers via `tui.status_line_provider` (Codex 0.180+). Inside Herdr, `current-dir` and `git-branch` can be omitted from `tui.status_line` since the pane header already shows them.
 - MCP: configured in `config.toml` `[mcp_servers]` section or via `codex mcp add`
 
 ## Shell Aliases

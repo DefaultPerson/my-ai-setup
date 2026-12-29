@@ -5,7 +5,7 @@ Shared setup for [Claude Code](https://code.claude.com/docs), [OpenAI Codex CLI]
 ## Features
 
 - **Guard** — blocks selected destructive commands and credential reads with a reason (with a `PreToolUse` adapter for Antigravity).
-- **Status line** — Claude Code and Antigravity CLI scripts with context, cost and weekly limits with reset countdown; Codex uses its built-in status line.
+- **Status line** — Claude Code and Antigravity CLI scripts with compaction-aligned context bar (`%` + live tokens), cost, contextual badges, weekly limits with reset countdown (automatically compacting and syncing usage caches inside Herdr); Codex uses its built-in status line with a shared `claude-warm` theme.
 
 ## Skills
 

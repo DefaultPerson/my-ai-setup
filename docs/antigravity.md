@@ -41,5 +41,5 @@ See README for skill descriptions and their prerequisites. Invoke skills by thei
 **Key differences from Claude Code:**
 - Config: `~/.gemini/antigravity-cli/settings.json` for CLI preferences and `statusLine`, `~/.gemini/config/hooks.json` for hooks, `~/.gemini/config/mcp_config.json` for MCP servers
 - Instructions: `~/.gemini/AGENTS.md` (or `GEMINI.md`)
-- Status line: `status_adapter.py` translates Antigravity JSON (live `current_usage` tokens, active-model weekly quota bucket `gemini-weekly` / `3p-weekly`, `reset_time`) into `statusline.py`
+- Status line: `status_adapter.py` translates Antigravity JSON (compaction-aligned `used_percentage`, live `current_usage` tokens without cumulative leakage, native `model.quota_bucket`, contextual mode/approval/subagent badges) into `statusline.py`. Inside Herdr (`HC_TERMINAL_ID` set), it syncs Gemini quotas to `~/.cache/herdr-app/gemini-usage.json`, hides duplicated weekly quotas, and shows `folder › branch` only when the checkout moved outside `project_dir`; set `STATUSLINE_MODE=standalone|herdr` to override. Keep `usageIndicators` empty to avoid duplicating the context bar.
 - Skills: `~/.gemini/config/skills/` and `~/.gemini/config/skills.json` (plus `~/.agents/skills/` in CLI `1.5.16+`)

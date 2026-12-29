@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- `statusline.py` (Claude Code & Antigravity): guarded null/malformed fields and non-numeric `COLUMNS`, prevented false `cold NNNk` alerts when `prompt_cache.caching_observed` is false, omitted empty `0k` context bars on resumed sessions, preserved Antigravity's compaction-aligned `used_percentage` without leaking cumulative `total_input_tokens` after `/compact`, stripped only matching effort/context suffixes from model names (preserving variant names), showed `@<sha>` on detached HEAD, and improved `fmt_left` precision (`<1m`, `XhYm`).
 - `statusline.py` (Claude Code): the branch and folder follow the session's current checkout instead of the launch directory, so another worktree or repository no longer shows the wrong branch; the line wraps 4 columns earlier, before Claude Code cuts its end.
 - `statusline.py` (Claude Code & Antigravity): removed the obsolete `+15%` context color offset (both CLIs already include system prompt and tools in `used_percentage`), ensured non-zero usage renders at least one bar cell, fixed the off-by-one hour drop in `fmt_left` with `NdHh` formatting for multi-day windows, and preserved variant suffixes such as `Orchestrator (Neon)` when no effort level is present.
 - `guard_adapter.py` and `guard.py`: translated Antigravity `edit_file` `Edits` batches into `MultiEdit` (instead of empty `Edit` strings), ran `guard.py` with `-I`, and extended `guard.py` self-protection to `~/.gemini/antigravity-cli/hooks/guard{,_adapter}.py` and `~/.gemini/config/hooks.json` (including blocking `"enabled": false` on the guard hook).
@@ -13,6 +14,8 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- `statusline.py` / `status_adapter.py`: Herdr-aware mode (`HC_TERMINAL_ID` / `STATUSLINE_MODE=herdr|standalone`) that syncs Claude and Gemini quotas atomically into `~/.cache/herdr-app/`, hides duplicated quotas and `folder › branch` unless moved to another checkout, renders `%` alongside live tokens in the context bar, compacts gracefully in narrow panes, caches git lookups for 2s (`GIT_OPTIONAL_LOCKS=0`), and shows active contextual badges (`fast`, `wt:<name>`, `@<agent>` in Claude; `plan`/`auto`/`edits`, `approve`, `N sub` in Antigravity).
+- `.codex/themes/claude-warm.tmTheme` and `tests/test_statusline.py` (run in CI).
 - `statusline.py` (Claude Code): a `cold NNNk` segment when the prompt cache has expired and the next request would write more than 100k tokens again.
 - `settings.example.json` (Claude Code): `onFailure: "block"` on the guard, so a guard that can't start or times out blocks the call, and the guard on `PreSkillShellCommand`, which covers commands injected by skills.
 - Antigravity CLI support under `.gemini/` (`guard_adapter.py`, `status_adapter.py`, `statusline.py`, `hooks.json`, `settings.example.json`, all 7 adapted skills under `.gemini/config/skills/` and `docs/antigravity.md`), validated in CI. `status_adapter.py` selects the active model's weekly quota bucket (`gemini-weekly` vs `3p-weekly`), parses `reset_time`, derives live context tokens and percentage from `current_usage`, and falls back through `workspace.project_dir`, `workspace.current_dir` and `cwd`.
@@ -26,6 +29,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- `.codex/config.toml.sample` & docs: switched Codex status line to `context-used` + `fast-mode` (dropping `pull-request-number` and `branch-changes`), referenced `claude-warm.tmTheme`, and documented `0.180+` statusline options. Antigravity's status line palette now matches Herdr's `carbon` theme and reads `model.quota_bucket` directly.
 - `AGENTS.md`/`CLAUDE.md`: cut from 7.7 to 3.6 KB. Constraints, permissions and personal conventions stay in shorter form; general advice the models follow anyway, per-harness model names, and the `pkill -f` rule that `guard.py` enforces are gone. Repeated test runs are capped. Antigravity agent tiers moved to its local rules file.
 - `babysit` and `repo-maintain` descriptions say when to use them, so agents invoke them without being given the name. `config.toml.sample` turns skill descriptions back on, because Codex 0.176+ hides them from the model by default.
 - Codex installs `guard.py` from `.claude/hooks/`, and Antigravity loads `grill-me`, `repo-maintain` and `simplify` from `.codex/skills/`; the identical copies and their CI parity checks are removed.

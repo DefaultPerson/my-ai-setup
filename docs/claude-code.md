@@ -33,7 +33,7 @@ See README for skill descriptions and their prerequisites. Invoke skills by thei
 
 When upgrading, verify the native skills load, then retire `as@as` and its marketplace, `verify-done`, `verify-setup`, `autoresearch`, `repo-context` and the old `grilling` dependency after checking saved copies. Keep one user registration per retained plugin; remove redundant project registrations without deleting shared cache files still in use. `babysit` streams the filter through the `Monitor` tool and reports in the same chat.
 
-Claude's five-hour status line segment is disabled in the script; weekly limits and the reset countdown remain enabled. Copying this setup does not uninstall older hooks, skills or plugins; preserve unrelated installations.
+Claude's five-hour status line segment is disabled in the script; weekly limits and the reset countdown remain enabled outside Herdr. Inside Herdr (`HC_TERMINAL_ID` set), `statusline.py` syncs quota windows to `~/.cache/herdr-app/claude-usage.json`, hides the duplicated rate-limit segment, and shows `folder › branch` only when the checkout moved outside `project_dir`; set `STATUSLINE_MODE=standalone` or `STATUSLINE_MODE=herdr` to override. On Linux, `statusLine.command` can use `/usr/bin/python3 -I "$HOME/.claude/hooks/statusline.py"` directly instead of `uv run --no-project` (the script uses only the standard library). Copying this setup does not uninstall older hooks, skills or plugins; preserve unrelated installations.
 
 ## Shell Aliases
 
