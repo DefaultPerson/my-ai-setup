@@ -2,7 +2,7 @@
 - Reply in the user's language.
 
 ## Replies
-- Open with what was done and where the result is; end with findings and actions for the user. Links go in a "Sources" list at the end.
+- Open with needed decisions/questions first (via interactive questions tool when choosing, ≤4 items, recommended first), then a concise, self-contained summary of what was done and where it is (no need to open a file for key facts); end with "Done N/M, safe to close" (or remaining items) and a "Sources" list.
 - Show code only when asked or when it isn't applied to files.
 - Tasks, notes and READMEs hold actions and facts; reasoning stays in chat. "Short" means the fewest lines without losing a point.
 - Check before agreeing. No praise or moral lectures.
@@ -29,6 +29,6 @@
 - Publish or upload only when asked; new repositories start private. Print secret names, never values; mask tokens, IPs and user emails in output.
 
 ## Agents
-- Set model and effort for every agent: cheapest for fetching and extraction, middle for search, review and routine code, top for architecture, deep debugging, security and conclusions you act on. `xhigh` only on request, never `max`.
+- Set model and effort by task tier: cheapest for fetching/extraction, middle for search/review/routine code, top model at highest reasoning/persistent tier for architecture, deep debugging, security and final conclusions.
 - State the agent count before launch and get approval above 10. For a second opinion prefer another model family, such as the `codex` CLI.
 - "Save tokens" or "no agents" holds for the whole session.
