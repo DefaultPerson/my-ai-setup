@@ -1,176 +1,342 @@
 #!/usr/bin/env python3
-"""Antigravity CLI status line: dir >> branch >> model >> effort >> rate limits >> context >> cost"""
+"""Antigravity CLI status line: [dir > branch >] model > effort > [badges] > [rate limits] > context > [cost]"""
 import json
 import os
 import re
-import subprocess
 import sys
-import tempfile
 import time
 from pathlib import Path
 
 # Force UTF-8 stdout so the accent rail (▌), arrow separator (›) and ⚠ marker
-# don't crash print() on consoles whose default encoding isn't UTF-8
-# (e.g. Windows cp1251); errors='replace' as a last-resort safety net.
+# don't crash print() on consoles whose default encoding isn't UTF-8.
 try:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 except Exception:
     pass
 
-# Traffic-light colors — Antigravity brand colors
-GREEN = "\033[38;2;0;185;92m"  # logo green
-YELLOW = "\033[38;2;255;228;50m"  # logo yellow
-RED = "\033[38;2;252;65;61m"  # logo red
+# Traffic-light colors — carbon-harmonized palette (low-glare, matches Herdr carbon theme)
+GREEN = "\033[38;2;115;208;133m"   # soft green  #73d085
+YELLOW = "\033[38;2;229;192;123m"  # soft amber  #e5c07b
+RED = "\033[38;2;240;113;120m"     # soft coral  #f07178
 
-ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
+ANSI_RE = re.compile(r"\x1b(?:\[[0-9;]*m|\][^\x07\x1b]*(?:\x07|\x1b\\))")
+_CTX_SUFFIX_RE = re.compile(r"\s*(?:\([^)]*\bcontext\b[^)]*\)|\[[0-9]+[kKmM]\])\s*$", re.IGNORECASE)
+_EFFORT_WORD_RE = re.compile(r"\s*\((?:low|medium|high|xhigh|extra|max|minimal)\)\s*$", re.IGNORECASE)
+_GIT_CACHE_TTL = 2.0
+
+
+def is_num(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def write_json_atomic(path: Path, payload: dict, *, dir_mode: int | None = None) -> None:
+    """Atomically write JSON to path (0o600 via NamedTemporaryFile); cleans up temp file on error."""
+    import tempfile
+
+    tmp_name = None
+    try:
+        if dir_mode is None:
+            path.parent.mkdir(parents=True, exist_ok=True)
+        else:
+            path.parent.mkdir(parents=True, mode=dir_mode, exist_ok=True)
+        with tempfile.NamedTemporaryFile("w", dir=path.parent, delete=False) as tmp:
+            tmp_name = tmp.name
+            json.dump(payload, tmp)
+        os.replace(tmp_name, path)
+        tmp_name = None
+    finally:
+        if tmp_name:
+            try:
+                os.unlink(tmp_name)
+            except OSError:
+                pass
+
+
+def _git_cache_path() -> Path:
+    return Path.home() / ".cache/statusline-git.json"
+
+
+def _parse_cols(raw) -> int:
+    try:
+        return max(0, int(raw or 0))
+    except (TypeError, ValueError):
+        return 0
 
 
 def visible_len(s: str) -> int:
-    """Length of string ignoring ANSI color codes (for width-aware layout)."""
+    """Length of string ignoring ANSI color and OSC-8 hyperlink escapes."""
     return len(ANSI_RE.sub("", s))
 
 
-def get_branch(project_dir: str) -> str:
+def _is_within(child: str, parent: str) -> bool:
+    if not child or not parent:
+        return False
+    if child == parent:
+        return True
+    try:
+        return Path(child).resolve().is_relative_to(Path(parent).resolve())
+    except Exception:
+        return False
+
+
+def clean_model_name(model: str, effort: str | None) -> str:
+    """Strip context-window and matching effort suffixes without breaking variant names."""
+    out = _CTX_SUFFIX_RE.sub("", model or "").strip()
+    if effort:
+        exact = re.compile(rf"\s*\({re.escape(effort)}\)\s*$", re.IGNORECASE)
+        cleaned = exact.sub("", out).strip()
+        if cleaned == out:
+            cleaned = _EFFORT_WORD_RE.sub("", out).strip()
+        out = cleaned
+    return out or model or "?"
+
+
+def get_repo(cwd: str) -> tuple[str, str]:
+    """Root and branch (or @short-sha on detached HEAD) of the git checkout containing cwd."""
+    if not cwd:
+        return "", ""
+    now = time.time()
+    cache_path = _git_cache_path()
+    cache = {}
+    try:
+        raw = json.loads(cache_path.read_text())
+        if isinstance(raw, dict):
+            cache = raw
+            entry = cache.get(cwd)
+            if isinstance(entry, dict) and now - float(entry.get("ts") or 0) < _GIT_CACHE_TTL:
+                return str(entry.get("root") or ""), str(entry.get("branch") or "")
+    except Exception:
+        pass
+
+    import subprocess
+
+    root, branch = "", ""
+    env = {**os.environ, "GIT_OPTIONAL_LOCKS": "0"}
     try:
         result = subprocess.run(
-            ["git", "-C", project_dir, "rev-parse", "--abbrev-ref", "HEAD"],
-            capture_output=True, text=True, timeout=1
+            ["git", "-C", cwd, "rev-parse", "--show-toplevel", "--abbrev-ref", "HEAD"],
+            capture_output=True, text=True, timeout=0.4, check=True, env=env,
         )
-        return result.stdout.strip() if result.returncode == 0 else ""
+        lines = result.stdout.splitlines()
+        if len(lines) >= 2:
+            root, branch = lines[0], lines[1]
+        if branch == "HEAD":
+            sha = subprocess.run(
+                ["git", "-C", cwd, "rev-parse", "--short", "HEAD"],
+                capture_output=True, text=True, timeout=0.4, check=True, env=env,
+            ).stdout.strip()
+            if sha:
+                branch = f"@{sha}"
     except Exception:
-        return ""
+        pass
+
+    try:
+        cache = {
+            k: v for k, v in cache.items()
+            if isinstance(v, dict) and now - float(v.get("ts") or 0) < 30.0
+        }
+        if len(cache) >= 16:
+            oldest = min(cache, key=lambda k: float(cache[k].get("ts") or 0))
+            cache.pop(oldest, None)
+        cache[cwd] = {"root": root, "branch": branch, "ts": now}
+        write_json_atomic(cache_path, cache)
+    except Exception:
+        pass
+    return root, branch
 
 
 def format_bar(pct: float, width: int = 7) -> tuple[str, str]:
     """Build colored progress bar: [####---]"""
+    pct = max(0.0, min(100.0, float(pct)))
     filled = round(pct / 100 * width)
     if pct > 0 and filled == 0:
         filled = 1
     filled = max(0, min(filled, width))
 
-    if pct < 50:
-        color = GREEN
-    elif pct < 80:
-        color = YELLOW
-    else:
-        color = RED
-
+    color = GREEN if pct < 50 else (YELLOW if pct < 80 else RED)
     D = "\033[2m"   # dim
     R = "\033[0m"   # reset
-    bar_filled = "#" * filled
-    bar_empty = "-" * (width - filled)
-    return f"{color}[{bar_filled}{D}{bar_empty}{R}{color}]{R}", color
+    return f"{color}[{'#' * filled}{D}{'-' * (width - filled)}{R}{color}]{R}", color
 
 
-def fmt_left(resets_at: float) -> str:
-    """Time left until a rate-limit window resets: '6d23h', '4h', or '40m'."""
-    left = max(0, round(resets_at - time.time()))
+def fmt_tokens(tokens: float) -> str:
+    """Format live token count compactly without ever emitting '0k' for non-zero counts."""
+    if tokens >= 1000:
+        return f"{tokens / 1000:.0f}k"
+    return f"{int(round(tokens))}"
+
+
+def fmt_left(resets_at: float, now: float | None = None) -> str:
+    """Time left until a rate-limit window resets: '6d23h', '1h59m', '40m', or '<1m'."""
+    left = max(0, round(resets_at - (time.time() if now is None else now)))
+    if left < 60:
+        return "<1m"
     if left >= 86400:
         days, rem = divmod(left, 86400)
         hours = rem // 3600
         return f"{days}d{hours}h" if hours else f"{days}d"
-    return f"{left // 3600}h" if left >= 3600 else f"{left // 60}m"
+    if left >= 3600:
+        hours, rem = divmod(left, 3600)
+        mins = rem // 60
+        return f"{hours}h{mins}m" if mins else f"{hours}h"
+    return f"{left // 60}m"
+
+
+def is_herdr_mode() -> bool:
+    mode = (os.environ.get("STATUSLINE_MODE") or "").strip().lower()
+    if mode == "herdr":
+        return True
+    if mode == "standalone":
+        return False
+    return bool(os.environ.get("HC_TERMINAL_ID"))
+
+
+def _live_context(ctx_window: dict) -> tuple[float | None, float | None]:
+    """Return (used_percentage, live_tokens) or (None, None) when no live turn exists yet."""
+    pct = ctx_window.get("used_percentage")
+    if not is_num(pct):
+        return None, None
+
+    raw_tok = ctx_window.get("live_tokens")
+    if raw_tok is None and "live_tokens" not in ctx_window:
+        raw_tok = ctx_window.get("total_input_tokens")
+    tokens = float(raw_tok) if is_num(raw_tok) and raw_tok > 0 else None
+
+    has_cur = bool(ctx_window.get("has_current_usage"))
+    if pct <= 0 and tokens is None and not has_cur:
+        return None, None
+    return float(pct), tokens
+
+
+def render(data: dict, cols: int | None = None, *, in_herdr: bool | None = None) -> str:
+    """Render status line string from adapted session data."""
+    if in_herdr is None:
+        in_herdr = is_herdr_mode()
+
+    workspace = data.get("workspace") or {}
+    current_dir = workspace.get("current_dir") or data.get("cwd") or ""
+    project_dir = workspace.get("project_dir") or current_dir
+    model_obj = data.get("model") or {}
+    model_raw = model_obj.get("display_name") or model_obj.get("id") or "?"
+    effort = (data.get("effort") or {}).get("level")
+
+    root, branch = get_repo(current_dir or project_dir)
+    moved = bool(root and (not project_dir or not _is_within(project_dir, root)))
+    folder_target = root if moved else (project_dir or current_dir)
+    folder = Path(folder_target).name if folder_target else ""
+
+    ctx_window = data.get("context_window") or {}
+    pct, tokens = _live_context(ctx_window)
+
+    seven_day = (data.get("rate_limits") or {}).get("seven_day")
+    if not isinstance(seven_day, dict):
+        seven_day = {}
+
+    cost_usd = (data.get("cost") or {}).get("total_cost_usd")
+    if not is_num(cost_usd) or cost_usd <= 0:
+        cost_usd = None
+
+    badges = data.get("badges") if isinstance(data.get("badges"), list) else []
+
+    # ANSI colors — carbon-harmonized Antigravity palette (matches Herdr Gemini accent #80aafa)
+    D = "\033[2m"   # dim
+    R = "\033[0m"   # reset
+    SEP = f" {D}›{R} "
+    FOLDER = "\033[38;2;180;198;231m"  # soft steel blue #b4c6e7
+    BRANCH = GREEN                      # soft green      #73d085
+    CL = "\033[38;2;128;170;250m"       # gemini periwinkle #80aafa
+    EFFORT = "\033[38;2;150;154;164m"   # carbon muted    #969aa4
+    INFO = "\033[38;2;108;182;255m"     # carbon blue     #6cb6ff
+    MONEY = YELLOW                      # soft amber      #e5c07b
+    TONE = {"info": INFO, "warn": YELLOW, "danger": RED}
+
+    # Inside Herdr, the pane header already shows project_dir & branch,
+    # so only show dir > branch when the session moved into another repo/worktree.
+    line1 = []
+    if (not in_herdr) or moved:
+        if folder:
+            line1.append(f"{FOLDER}{folder}{R}")
+        if branch:
+            line1.append(f"{BRANCH}{branch}{R}")
+
+    model = clean_model_name(model_raw, effort)
+
+    def build_line2(*, show_tokens: bool = True, bar_width: int = 7, show_cost: bool = True) -> list[str]:
+        parts = [f"{CL}{model}{R}"]
+        if effort:
+            parts.append(f"{EFFORT}{effort}{R}")
+
+        for badge in badges:
+            if not isinstance(badge, dict):
+                continue
+            text = str(badge.get("text") or "").strip()
+            if text:
+                c = TONE.get(badge.get("tone"), INFO)
+                parts.append(f"{c}{text}{R}")
+
+        # Weekly quota with reset countdown (standalone only; Herdr renders live quotas in its bar).
+        if not in_herdr:
+            rl_pct = seven_day.get("used_percentage")
+            if is_num(rl_pct):
+                rl_val = float(rl_pct)
+                rl_color = GREEN if rl_val < 50 else (YELLOW if rl_val < 80 else RED)
+                resets_at = seven_day.get("resets_at")
+                countdown = f" {D}({fmt_left(resets_at)}){R}" if is_num(resets_at) else ""
+                parts.append(f"{rl_color}{rl_val:.0f}%{R}{countdown}")
+
+        if pct is not None:
+            bar, color = format_bar(pct, width=bar_width)
+            seg = f"{bar} {color}{pct:.0f}%{R}"
+            if show_tokens and tokens is not None:
+                seg += f" {D}{fmt_tokens(tokens)}{R}"
+            parts.append(seg)
+
+        if show_cost and cost_usd is not None:
+            parts.append(f"{MONEY}${cost_usd:.2f}{R}")
+        return parts
+
+    # Accent marker (periwinkle) on each line; keep ▌ as leading glyph for Herdr snippet filter.
+    MARK = f"{CL}▌{R} "
+    width = _parse_cols(os.environ.get("COLUMNS") if cols is None else cols)
+    limit = width - 4 if width else 0
+
+    line2_full = build_line2()
+    one_line = MARK + SEP.join(line1 + line2_full)
+    if not limit or visible_len(one_line) <= limit:
+        return one_line
+
+    line2 = line2_full
+    for opts in (
+        {"show_tokens": False, "bar_width": 7, "show_cost": True},
+        {"show_tokens": False, "bar_width": 5, "show_cost": True},
+        {"show_tokens": False, "bar_width": 5, "show_cost": False},
+    ):
+        if visible_len(MARK + SEP.join(line2)) <= limit:
+            break
+        line2 = build_line2(**opts)
+
+    if line1:
+        return MARK + SEP.join(line1) + "\n" + MARK + SEP.join(line2)
+    return MARK + SEP.join(line2)
 
 
 def main():
     try:
         raw = sys.stdin.read()
         data = json.loads(raw)
+        if not isinstance(data, dict):
+            raise ValueError("expected JSON object")
     except Exception:
         print("⚠ parse error")
         return
 
-    # Debug: dump input to file (set DEBUG_STATUSLINE=1)
     if os.getenv("DEBUG_STATUSLINE"):
+        import tempfile
+
         debug_path = Path(tempfile.gettempdir()) / "antigravity-statusline-debug.json"
         debug_path.write_text(json.dumps(data, indent=2, default=str))
 
-    project_dir = data.get("workspace", {}).get("project_dir", "")
-    model = data.get("model", {}).get("display_name", "?")
-    session_name = data.get("session_name", "")
-    branch = get_branch(project_dir)
-
-    # Context info — prefer new API fields, fallback to context_window
-    ctx_window = data.get("context_window", {})
-    pct = ctx_window.get("used_percentage")
-
-    # Subscription rate limits; the five-hour display is disabled by preference.
-    rate_limits = data.get("rate_limits") or {}
-    # five_hour = rate_limits.get("five_hour", {})
-    seven_day = rate_limits.get("seven_day") or {}
-
-    # Project folder name
-    folder = Path(project_dir).name if project_dir else ""
-
-    # ANSI colors — Antigravity logo palette
-    D = "\033[2m"   # dim
-    R = "\033[0m"   # reset
-    SEP = f" {D}›{R} "
-    FOLDER = "\033[38;2;116;155;255m"  # periwinkle
-    BRANCH = "\033[38;2;0;185;92m"  # green
-    CL = "\033[38;2;49;134;255m"  # blue
-    EFFORT = "\033[38;2;255;228;50m"  # yellow
-    MONEY = "\033[38;2;251;188;4m"  # gold
-
-    # Line 1: dir > branch
-    line1 = []
-
-    if folder:
-        line1.append(f"{FOLDER}{folder}{R}")
-
-    if branch:
-        line1.append(f"{BRANCH}{branch}{R}")
-
-    # Line 2: model > effort > rate limits > context
-    line2 = []
-
-    effort = data.get("effort", {}).get("level")
-    if effort:
-        model = model.split(" (")[0]  # "Gemini 4 Neon (XHigh)" → "Gemini 4 Neon"
-    else:
-        model = re.sub(r"\s*\([^)]*context[^)]*\)$", "", model, flags=re.IGNORECASE)
-    line2.append(f"{CL}{model}{R}")
-
-    if effort:
-        line2.append(f"{EFFORT}{effort}{R}")
-
-    # Weekly usage and time left to reset; omit missing windows and countdowns.
-    windows = (seven_day,)
-    # windows = (five_hour, seven_day)  # Restore both windows and their countdowns.
-    windows = tuple(w for w in windows if w.get("used_percentage") is not None)
-    pcts = [w.get("used_percentage") for w in windows]
-    if pcts:
-        worst = max(pcts)
-        if worst < 50:
-            rl_color = GREEN
-        elif worst < 80:
-            rl_color = YELLOW
-        else:
-            rl_color = RED
-        rl_text = "/".join(f"{p:.0f}%" for p in pcts)
-        left = "/".join(fmt_left(w["resets_at"]) for w in windows if w.get("resets_at"))
-        countdown = f" {D}({left}){R}" if left else ""
-        line2.append(f"{rl_color}{rl_text}{R}{countdown}")
-
-    # Context bar — bar + tokens in context, in k (e.g. [####---] 133k)
-    if pct is not None:
-        bar, color = format_bar(pct)
-        tokens = ctx_window.get("total_input_tokens") or 0
-        line2.append(f"{bar} {color}{tokens / 1000:.0f}k{R}")
-
-    # Session cost — estimated spend when populated & non-zero.
-    cost_usd = data.get("cost", {}).get("total_cost_usd")
-    if cost_usd:
-        line2.append(f"{MONEY}${cost_usd:.2f}{R}")
-
-    # Accent marker (blue) on each line + adaptive: one line if it fits $COLUMNS, else two
-    MARK = f"{CL}▌{R} "
-    one_line = MARK + SEP.join(line1 + line2)
-    cols = int(os.environ.get("COLUMNS") or 0)
-    if cols and visible_len(one_line) > cols and line1:
-        print(MARK + SEP.join(line1) + "\n" + MARK + SEP.join(line2))
-    else:
-        print(one_line)
+    print(render(data))
 
 
 if __name__ == "__main__":

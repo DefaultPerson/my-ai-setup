@@ -11,15 +11,17 @@ apps = false
 tool_suggest = false
 
 [tui]
-# Configure interactively with /statusline.
+# Custom theme from .codex/themes/claude-warm.tmTheme (copy to ~/.codex/themes/).
+theme = "claude-warm"
+# Configure interactively with /statusline. Inside Herdr, you can omit current-dir and git-branch
+# since Herdr's pane header already displays them.
 status_line_use_colors = true
 status_line = [
   "current-dir",
   "git-branch",
-  "pull-request-number",
-  "branch-changes",
   "model-with-reasoning",
-  "context-remaining",
+  "fast-mode",
+  "context-used",
   "task-progress",
 ]
 
