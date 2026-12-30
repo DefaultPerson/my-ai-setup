@@ -49,10 +49,10 @@ jobs:
               for path in root.rglob('*.yaml'):
                   yaml.safe_load(path.read_text())
 
-          for name in ('grill-me', 'ui-polish', 'repo-maintain', 'audit'):
+          for name in ('grill-me', 'ui-polish', 'repo-maintain', 'audit', 'optimize'):
               bodies = [(root / name / 'SKILL.md').read_text().split('---', 2)[2] for root in roots[:2]]
               assert bodies[0] == bodies[1], name
-          for name, implicit in (('grill-me', True), ('simplify', True), ('audit', False)):
+          for name, implicit in (('grill-me', True), ('optimize', True), ('simplify', True), ('audit', False)):
               policy = yaml.safe_load(Path(f'.codex/skills/{name}/agents/openai.yaml').read_text())
               assert policy['policy']['allow_implicit_invocation'] is implicit, name
           PY

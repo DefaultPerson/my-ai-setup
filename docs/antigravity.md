@@ -22,7 +22,7 @@ Prerequisites: Python 3.10+ (CI uses 3.12), available as python3.
 5. Register both skill sources in ~/.gemini/config/skills.json, or copy the same directories into ~/.gemini/config/skills/:
    {"entries": [
      {"path": "<repo>/.gemini/config/skills", "include_only": ["audit", "babysit", "ui-polish"]},
-     {"path": "<repo>/.codex/skills", "include_only": ["grill-me", "repo-maintain", "simplify"]}
+     {"path": "<repo>/.codex/skills", "include_only": ["grill-me", "optimize", "repo-maintain", "simplify"]}
    ]}
    # <repo> is the absolute path of ~/projects/misc/my-ai-setup; keep include_only, the other Codex skills are Codex-specific
    Antigravity CLI 1.5.16+ also discovers cross-tool skills from ~/.agents/skills/.

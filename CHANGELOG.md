@@ -14,6 +14,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- Native `optimize` skill across Claude Code, Codex and Antigravity (auto-invoked): empirically optimizes latency, throughput, memory, CPU, DB/storage size, build time or cost via disk-guarded disposable real-data sandboxes (read-only base copy + per-experiment clones), dominant-contributor breakdowns, real-usage proof (existing stats or temporary env-gated counters), invariant checks with honest severity calibration, mandatory cleanup, and flagged rollout.
 - `statusline.py` / `status_adapter.py`: Herdr-aware mode (`HC_TERMINAL_ID` / `STATUSLINE_MODE=herdr|standalone`) that syncs Claude and Gemini quotas atomically into `~/.cache/herdr-app/`, hides duplicated quotas and `folder › branch` unless moved to another checkout, renders `%` alongside live tokens in the context bar, compacts gracefully in narrow panes, caches git lookups for 2s (`GIT_OPTIONAL_LOCKS=0`), and shows active contextual badges (`fast`, `wt:<name>`, `@<agent>` in Claude; `plan`/`auto`/`edits`, `approve`, `N sub` in Antigravity).
 - `.codex/themes/claude-warm.tmTheme` and `tests/test_statusline.py` (run in CI).
 - `statusline.py` (Claude Code): a `cold NNNk` segment when the prompt cache has expired and the next request would write more than 100k tokens again.
